@@ -5,6 +5,13 @@ MPU6050 mpu(Wire);
 
 unsigned long lastPrintTime = 0;
 const int interval = 500;
+int aim = -90;
+bool curve = false;
+
+int curveA = 0;
+int curveB = 0;
+int speedA = 0;
+int speedB = 0;
 
 // Parâmetros livres (sem limite de corrente)
 const int baseSpeed = 150;    // Velocidade base de cruzeiro (0 a 255)
@@ -48,14 +55,22 @@ void loop() {
 
   // Correção proporcional livre
   float correction = angleZ * Kp;
-
-  int speedA = constrain((int)(baseSpeed - correction + offsetMotorA), minPWM, maxPWM);
-  int speedB = constrain((int)(baseSpeed + correction), minPWM, maxPWM);
-
-  analogWrite(3, speedA);
-  analogWrite(5, 0);
-  analogWrite(6, speedB);
-  analogWrite(9, 0);
+  float angleCurve = aim * Kp;
+  if (!curve) {
+    speedA = constrain((int)(baseSpeed - correction + offsetMotorA), minPWM, maxPWM);
+    speedB = constrain((int)(baseSpeed + correction), minPWM, maxPWM);
+    analogWrite(3, speedA);
+    analogWrite(5, 0);
+    analogWrite(6, speedB);
+    analogWrite(9, 0);
+  } else {
+    curveA = constrain((int)(baseSpeed - angleCurve + offsetMotorA), minPWM, maxPWM);
+    curveB = constrain((int)(baseSpeed + angleCurve), minPWM, maxPWM);
+    analogWrite(3, curveA);
+    analogWrite(5, 0);
+    analogWrite(6, curveB);
+    analogWrite(9, 0);
+  }
 
   unsigned long currentMillis = millis();
   if (currentMillis - lastPrintTime >= interval) {
